@@ -1,2 +1,59 @@
 # tdo
-Todo.txt inspired todo list tracker
+
+`tdo` is a todo.txt inspired todo list tracker.
+
+## build or install
+
+```bash
+go build -o tdo
+
+or
+
+go install tdo
+```
+
+## keys
+
+#### todo
+
+| key   | action                                            |
+| ----- | ------------------------------------------------- |
+| `a`   | add a new task                                    |
+| `e`   | edit selected task                                |
+| `x`   | complete selected task                            |
+| `p`   | cycle task priority from A - D or none            |
+| `r`   | set task as recurring form 1 day - 1 year or none |
+| `d`   | set a task's due date                             |
+| `D`   | delete selected task                              |
+| `/`   | fuzzy search                                      |
+| `tab` | switch to done list                               |
+| `q`   | quit                                              |
+
+#### done
+
+| key   | action                    |
+| ----- | ------------------------- |
+| `u`   | restore task to todo list |
+| `D`   | delete selected task      |
+| `/`   | fuzzy search              |
+| `tab` | switch to todo list       |
+| `q`   | quit                      |
+
+## usage
+
+### projects and categories
+
+- A single setence represents a single task.
+- Use `+` and `@` to add additional context.
+
+For example: "@garage +clean take boxes to recycling" adds a task
+to a project (garage) with a category of "clean".
+
+### recurring tasks
+
+Recurring tasks automatically set a due date to 1 day/week/month/year
+after the created date of the task. Completing a task automatically
+creates a new task with a due date one day/week/month/year from the
+previous due date. You can set a custom due date by pressing `d` once
+you have labeled the task as recurring and it will use your custom
+date as the new "previous" due date when auto-creating new tasks.

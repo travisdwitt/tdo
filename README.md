@@ -12,6 +12,21 @@ or
 go install tdo
 ```
 
+## config
+
+First run will ask if you want tdo to automatically create a
+new directory (called `.tdo`). If you select `Y`, the directory
+will be created at `~/.tdo` and populated with empty `todo.txt`
+and `done.txt` files.
+
+If you already have `todo.txt` and `done.txt` files in some other
+directory, press `n` and tdo will ask you where your `todo.txt`
+and `done.txt` files are located. This will create a `~/.tdorc`
+file instead of a `~/.tdo` directory, and in the file `todo_directory`
+will be set to your custom location.
+
+To reconfigure tdo, just delete the `~/.tdorc` file or `~/.tdo` directory.
+
 ## keys
 
 #### todo

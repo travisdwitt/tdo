@@ -1,1 +1,12 @@
+.claude/
+.cursor/
+.gemini/
+.gortex
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+
 tdo
+.pi/
+.vscode/
+.github/copilot-instructions.md

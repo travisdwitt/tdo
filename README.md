@@ -5,70 +5,80 @@
 ## build or install
 
 ```bash
-go build -o tdo
-
-or
-
-go install tdo
+make          # build ./tdo
+make install  # install with go install
 ```
 
 ## config
 
-First run will ask if you want tdo to automatically create a
-new directory (called `.tdo`). If you select `Y`, the directory
-will be created at `~/.tdo` and populated with empty `todo.txt`
-and `done.txt` files.
+First run will ask if you want tdo to automatically create
+`~/.tdo`. If you select `Y`, it is populated with empty `tdo.txt`,
+`fin.txt`, and `.tdorc` files.
 
-If you already have `todo.txt` and `done.txt` files in some other
-directory, press `n` and tdo will ask you where your `todo.txt`
-and `done.txt` files are located. This will create a `~/.tdorc`
-file instead of a `~/.tdo` directory, and in the file `todo_directory`
-will be set to your custom location.
+Press `N` to keep your files in another directory; tdo will ask
+where it is and store that location in your `.tdorc`config.
 
-To reconfigure tdo, just delete the `~/.tdorc` file or `~/.tdo` directory.
+tdo's file format is plaintext and inspired by todo.txt, but adds
+a couple of features. This means tdo can't directly read/write
+existing todo.txt files, but if your directory has `todo.txt` or
+`done.txt` files tdo will ask to convert them. Copies are saved
+to `todotxt_backup/` in the same directory then the originals are
+renamed to `tdo.txt` and `fin.txt` then converted.
+
+To reconfigure tdo, delete `~/.tdo/.tdorc`.
 
 ## keys
 
 #### todo
 
-| key   | action                                            |
-| ----- | ------------------------------------------------- |
-| `a`   | add a new task                                    |
-| `e`   | edit selected task                                |
-| `x`   | complete selected task                            |
-| `p`   | cycle task priority from A - D or none            |
-| `r`   | set task as recurring form 1 day - 1 year or none |
-| `d`   | set a task's due date                             |
-| `D`   | delete selected task                              |
-| `/`   | fuzzy search                                      |
-| `tab` | switch to done list                               |
-| `q`   | quit                                              |
+| key     | action                                            |
+| ------- | ------------------------------------------------- |
+| `enter` | open selected task                                |
+| `a`     | add a new task                                    |
+| `e`     | edit selected task                                |
+| `f`     | finish selected task                              |
+| `p`     | cycle task priority from A - D or none            |
+| `r`     | set task as recurring form 1 day - 1 year or none |
+| `d`     | set a task's due date                             |
+| `D`     | delete selected task                              |
+| `/`     | fuzzy search                                      |
+| `tab`   | switch to done list                               |
+| `q`     | quit, after `Y` to confirm                        |
 
 #### done
 
-| key   | action                    |
-| ----- | ------------------------- |
-| `u`   | restore task to todo list |
-| `D`   | delete selected task      |
-| `/`   | fuzzy search              |
-| `tab` | switch to todo list       |
-| `q`   | quit                      |
+| key     | action                     |
+| ------- | -------------------------- |
+| `enter` | open selected task         |
+| `e`     | edit selected task         |
+| `u`     | restore task to todo list  |
+| `D`     | delete selected task       |
+| `/`     | fuzzy search               |
+| `tab`   | switch to todo list        |
+| `q`     | quit, after `Y` to confirm |
 
 ## usage
 
-### projects and categories
+### file format
 
-- A single setence represents a single task.
-- Use `+` and `@` to add additional context.
+```
+(B) c:2026-09-16 d:2026-09-21
+@some-category,some-other-category
++some-tag,some-other-tag
+This is the task title and in a todo.txt file would be the task.
+>This is additional context. You can put whatever else you want here.
+>Useful for storing addresses, phone numbers, or whatever else might not fit
+>in the title.
+---
+```
 
-For example: "@garage +clean take boxes to recycling" adds a task
-to a project (garage) with a category of "clean".
+| line  | content                                            |
+| ----- | -------------------------------------------------- |
+| first | `x (A) c:date d:date f:date r:1d`, space separated |
+| `@`   | optional, comma separated                          |
+| `+`   | optional, comma separated                          |
+| title | one line                                           |
+| `>`   | optional notes, any number of lines                |
 
-### recurring tasks
-
-Recurring tasks automatically set a due date to 1 day/week/month/year
-after the created date of the task. Completing a task automatically
-creates a new task with a due date one day/week/month/year from the
-previous due date. You can set a custom due date by pressing `d` once
-you have labeled the task as recurring and it will use your custom
-date as the new "previous" due date when auto-creating new tasks.
+`x` marks a done task, `c` is created, `d` is due, `f` is finished and
+`r` is recurrence (`1d`, `1w`, `1m`, `1y`).

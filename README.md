@@ -1,6 +1,5 @@
-# tdo
+<img width="394" height="292" alt="image_8097a373e589505f" src="https://github.com/user-attachments/assets/d5a53940-c07d-40eb-8144-d931d6c3a6db" />
 
-`tdo` is a todo.txt inspired todo list tracker.
 
 ## build or install
 

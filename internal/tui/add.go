@@ -72,7 +72,11 @@ func (a *app) startAdd() {
 	for i := range d.in {
 		d.in[i] = newInput("")
 	}
-	a.add, a.mode, a.tab, a.msg = d, modeAdd, 0, ""
+	if a.tab != calTab {
+		a.tab = 0
+	}
+	d.in[aDue] = newInput(a.current().day)
+	a.add, a.mode, a.msg = d, modeAdd, ""
 }
 
 func (a *app) endAdd() {

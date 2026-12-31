@@ -75,7 +75,7 @@ var specs = [fTitle]spec{
 		rule: "due must be YYYY-MM-DD or empty",
 	},
 	fDone: {label: "Finished ", color: fixed(fgText), note: since, ok: optional(task.IsDate), rule: "finished must be YYYY-MM-DD or empty"},
-	fRec:  {label: "Recurring ", color: fixed(fgText), ok: optional(task.IsRec), rule: "recurring must be 1d, 1w, 1m, 1y or empty"},
+	fRec:  {label: "Recurring ", color: fixed(fgText), ok: optional(task.IsRec), rule: "recurring must be 1-999 then d, w, m or y, or empty"},
 	fCtx:  {label: "@ ", color: fixed(cCtx)},
 	fProj: {label: "+ ", color: fixed(cProj)},
 }
@@ -175,7 +175,7 @@ func (a *app) saveForm() {
 	}
 	l.tasks[i] = t
 	l.focus(i)
-	a.save(a.tab)
+	a.save(a.src())
 	a.form, a.mode, a.query = nil, modeList, ""
 }
 
@@ -185,6 +185,10 @@ func (a *app) formKey(k string) {
 	if k == "\x03" {
 		k = "esc"
 	}
+	n := a.count
+	a.count = 0
+	d, num := digit(k)
+	cmd := f.body.mode == normal && f.body.op == "" && !f.body.g
 	switch {
 	case a.typing:
 		a.findKey(k)
@@ -196,12 +200,35 @@ func (a *app) formKey(k string) {
 		default:
 			f.input.key(k)
 		}
+	case cmd && (k == "r" || k == "p" && f.field == fPri):
+		a.cycle(k, n+f.body.count)
+		f.body.reset()
+	case cmd && num && f.field >= 0:
+		a.count = min(9999, n*10+d)
 	case f.body.mode == normal && f.body.idle() && a.formCommand(k):
 	case f.field < 0:
 		f.body.key(k)
 	case k == "\r" || k == "\n":
 		f.input = newInput(f.vals[f.field])
 	}
+}
+
+func (a *app) cycle(k string, n int) {
+	f := a.form
+	if a.current().tasks[f.idx].Done {
+		return
+	}
+	t := task.Task{Created: f.vals[fCreated], Due: f.vals[fDue], Rec: f.vals[fRec]}
+	if v := f.vals[fPri]; v != "" {
+		t.Pri = strings.ToUpper(v)[0]
+	}
+	if k == "p" {
+		t.CyclePri()
+	} else {
+		t.CycleRec(n)
+	}
+	v := values(t)
+	f.vals[fPri], f.vals[fRec], f.vals[fDue] = v[fPri], v[fRec], v[fDue]
 }
 
 func (a *app) formCommand(k string) bool {

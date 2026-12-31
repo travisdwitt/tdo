@@ -5,6 +5,7 @@
 
 ```bash
 make          # build ./tdo
+make run      # build ./tdo and run it, without installing
 make install  # install with go install
 ```
 
@@ -37,11 +38,11 @@ To reconfigure tdo, delete `~/.tdo/.tdorc`.
 | `e`     | edit selected task                                |
 | `f`     | finish selected task                              |
 | `p`     | cycle task priority from A - D or none            |
-| `r`     | set task as recurring form 1 day - 1 year or none |
+| `r`     | cycle recurrence: day, week, month, year, none; type a number first for every n |
 | `d`     | set a task's due date                             |
 | `D`     | delete selected task                              |
 | `/`     | fuzzy search                                      |
-| `tab`   | switch to done list                               |
+| `tab`   | switch to done list, `shift+tab` to calendar      |
 | `q`     | quit, after `Y` to confirm                        |
 
 #### done
@@ -53,8 +54,25 @@ To reconfigure tdo, delete `~/.tdo/.tdorc`.
 | `u`     | restore task to todo list  |
 | `D`     | delete selected task       |
 | `/`     | fuzzy search               |
-| `tab`   | switch to todo list        |
+| `tab`   | switch to calendar         |
 | `q`     | quit, after `Y` to confirm |
+
+#### calendar
+
+| key             | action                                     |
+| --------------- | ------------------------------------------ |
+| `h` `j` `k` `l` | move by day or week, arrows work too       |
+| `K` `J`         | previous or next month                     |
+| `pgup` `pgdn`   | same, as do `shift+up` and `shift+down`    |
+| `Y`             | choose a year                              |
+| `T`             | jump to today                              |
+| `a`             | add a task due on the highlighted day      |
+| `enter`         | select the day, again to open a task       |
+| `j` `k`         | choose a task in the selected day          |
+| `e` `f` `D`     | edit, finish or delete the task            |
+| `/`             | fuzzy search, highlighting matches         |
+| `esc`           | deselect the day, or clear the search      |
+| `tab`           | switch to todo list                        |
 
 ## usage
 
@@ -80,4 +98,6 @@ This is the task title and in a todo.txt file would be the task.
 | `>`   | optional notes, any number of lines                |
 
 `x` marks a done task, `c` is created, `d` is due, `f` is finished and
-`r` is recurrence (`1d`, `1w`, `1m`, `1y`).
+`r` is recurrence (a number from 1 to 999 then `d`, `w`, `m` or `y`, such as `2w`).
+
+In the editor, `r` in normal mode cycles recurrence the same way, and `p` cycles priority when the priority field is highlighted. Calendar tasks that recur are marked `↻`.

@@ -21,13 +21,18 @@ const (
 	bH, bV, bML, bMR   = "━", "┃", "┣", "┫"
 )
 
+type view struct {
+	cur  int
+	off  int
+	filt string
+	day  string
+}
+
 type list struct {
+	view
 	path  string
 	order func(a, b task.Task) int
 	tasks []task.Task
-	cur   int
-	off   int
-	filt  string
 	seen  string
 }
 
@@ -35,12 +40,20 @@ func (l *list) rows() []int {
 	q := strings.ToLower(l.filt)
 	var out []int
 	for i, t := range l.tasks {
-		if q == "" || strings.Contains(strings.ToLower(t.Line()+"\n"+strings.Join(t.Notes, "\n")), q) {
+		match := q == "" || strings.Contains(strings.ToLower(t.Line()+"\n"+strings.Join(t.Notes, "\n")), q)
+		if l.day != "" {
+			match = t.Due == l.day
+		}
+		if match {
 			out = append(out, i)
 		}
 	}
-	slices.SortStableFunc(out, func(i, j int) int { return l.order(l.tasks[i], l.tasks[j]) })
+	l.sort(out)
 	return out
+}
+
+func (l *list) sort(ids []int) {
+	slices.SortStableFunc(ids, func(i, j int) int { return l.order(l.tasks[i], l.tasks[j]) })
 }
 
 func (l *list) focus(task int) {
@@ -98,7 +111,7 @@ func (a *app) cell(t task.Task, n int, sel bool, iw int) []string {
 	row := func(s string) {
 		s = pad(s, iw)
 		if sel {
-			s = selBG + strings.ReplaceAll(s, rst, rst+selBG) + rst
+			s = shade(s, selBG)
 		}
 		out = append(out, s)
 	}
@@ -112,10 +125,14 @@ func (a *app) cell(t task.Task, n int, sel bool, iw int) []string {
 		num = " " + num
 	}
 	indent := bar + strings.Repeat(" ", gutter-2)
+	mark := "   "
+	if !t.Done {
+		mark = chip(t.Pri, false)
+	}
 	for i, ln := range preview {
 		switch i {
 		case 0:
-			row(bar + chip(t.Pri, t.Done) + " " + colorBody(ln))
+			row(bar + mark + " " + colorBody(ln))
 		case 1:
 			row(bar + fgDim + pad(num, gutter-3) + rst + " " + colorBody(ln))
 		default:
@@ -127,9 +144,16 @@ func (a *app) cell(t task.Task, n int, sel bool, iw int) []string {
 	right, rc := age(t.Created), fgFaint
 	switch {
 	case t.Done:
-		right = t.Completed + "  " + age(t.Completed)
+		var dates []string
+		if t.Due != "" {
+			dates = append(dates, "due: "+t.Due)
+		}
+		if t.Completed != "" {
+			dates = append(dates, "done: "+t.Completed)
+		}
+		right, rc = strings.Join(dates, "  "), fgDim
 	case t.Due != "":
-		right, rc = "due "+t.Due, dueColor(t.Due)
+		right, rc = "due: "+t.Due, dueColor(t.Due)
 	}
 	if right != "" {
 		if gap := iw - vis(tags) - len(right) - 1; gap > 0 {
@@ -143,17 +167,27 @@ func (a *app) cell(t task.Task, n int, sel bool, iw int) []string {
 
 func (a *app) title(iw int, l *list) string {
 	tab := func(i int, name string) string {
-		s := name + " " + strconv.Itoa(len(a.lists[i].tasks))
 		if i == a.tab {
-			return cOrange + "[" + fgText + s + cOrange + "]" + rst
+			return cOrange + "[" + fgText + name + cOrange + "]" + rst
 		}
-		return " " + fgFaint + s + rst + " "
+		return " " + fgFaint + name + rst + " "
 	}
-	left := " " + bold + cURL + "tdo" + rst + "   " + tab(0, "todo") + fgFaint + "  ·  " + rst + tab(1, "done") + " "
+	left := " " + bold + cURL + "tdo" + rst + "   " + tab(0, "todo") + fgFaint + "  ·  " + rst + tab(1, "done") + fgFaint + "  ·  " + rst + tab(calTab, "calendar") + " "
+	left = truncVis(left, iw-2)
 	right := ""
 	if l.filt != "" {
-		right = " " + cWarn + "find: " + truncVis(l.filt, 24) + rst + " "
+		right = " " + cOrange + "find: " + cURL + truncVis(l.filt, 24) + rst + " "
 	}
+	n := len(l.tasks)
+	if a.tab == calTab {
+		n = 0
+		for _, t := range l.tasks {
+			if strings.HasPrefix(t.Due, l.day[:len("2006-01")]) {
+				n++
+			}
+		}
+	}
+	right += " " + fgDim + strconv.Itoa(n) + rst + " "
 	fill := iw - vis(left) - vis(right) - 1
 	if fill < 0 {
 		fill, right = iw-vis(left)-1, ""
@@ -169,8 +203,11 @@ func (a *app) status(iw int) string {
 		return " " + cYellow + "/" + rst + fgText + a.query + bgCursor + " " + rst
 	case a.line != nil:
 		label, c := "find", cYellow
-		if a.mode == modeDue {
+		switch a.mode {
+		case modeDue:
 			label, c = "due date", "\x1b[38;5;80m"
+		case modeYear:
+			label = "year"
 		}
 		in := a.line.lines[0]
 		from := max(0, len(in)-(iw-len(label)-6))
@@ -185,9 +222,15 @@ func (a *app) status(iw int) string {
 	case a.mode == modeEdit:
 		return a.formStatus()
 	}
-	keys := []string{"enter: open", "a: add", "e: edit", "f: finish", "p: priority", "r: recurring", "d: due", "D: delete", "/: find", "tab: switch", "q: quit"}
+	keys := []string{"a: add", "e: edit", "f: finish", "D: delete", "/: find"}
 	if a.tab == 1 {
-		keys = []string{"enter: open", "u: restore", "D: delete", "/: find", "tab: switch", "q: quit"}
+		keys = []string{"u: restore", "D: delete", "/: find"}
+	}
+	if a.tab == calTab {
+		keys = []string{"pgup/dn: month", "T: today", "Y: year", "enter: select", "a: add", "/: find"}
+		if a.pick {
+			keys = []string{"j/k: task", "enter: open", "a: add", "e: edit", "f: finish", "D: delete", "/: find", "esc: back"}
+		}
 	}
 	return " " + fgDim + strings.Join(keys, "  ") + rst
 }
@@ -210,6 +253,9 @@ func (a *app) formStatus() string {
 }
 
 func (a *app) listLines(iw, height int) []string {
+	if a.tab == calTab {
+		return a.month(iw, height)
+	}
 	l := a.current()
 	rows := l.rows()
 	var lines []string

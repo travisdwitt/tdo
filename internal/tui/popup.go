@@ -205,7 +205,11 @@ func (a *app) drawPopup(height, cardW int) {
 
 func (a *app) box(body []string, inner, height, cardW int) {
 	iw := cardW - 2
-	rows := []string{fgFaint + bTL + strings.Repeat(bH, inner) + bTR}
+	top := strings.Repeat(bH, inner)
+	if p := a.ask; p != nil && p.art != nil && p.title != "" {
+		top = bH + " " + bold + cOrange + p.title + rst + fgFaint + " " + strings.Repeat(bH, inner-len(p.title)-3)
+	}
+	rows := []string{fgFaint + bTL + top + bTR}
 	for _, s := range body {
 		rows = append(rows, fgFaint+bV+fgText+pad(s, inner)+fgFaint+bV)
 	}

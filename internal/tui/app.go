@@ -20,11 +20,15 @@ const (
 	modeAdd
 	modeFilter
 	modeDue
+	modeYear
 )
 
 type app struct {
 	lists [2]*list
 	tab   int
+	alt   view
+	pick  bool
+	count int
 	mode  mode
 	line  *editor
 	top   int
@@ -46,7 +50,7 @@ type app struct {
 }
 
 func newApp() *app {
-	return &app{out: bufio.NewWriter(os.Stdout), lists: [2]*list{{order: task.ByPriority}, {order: task.ByFinished}}}
+	return &app{out: bufio.NewWriter(os.Stdout), alt: view{day: task.Today()}, lists: [2]*list{{order: task.ByPriority}, {order: task.ByFinished}}}
 }
 
 func (a *app) open(dir string) error {
@@ -102,7 +106,9 @@ func (a *app) fresh(k string) bool {
 	return true
 }
 
-func (a *app) current() *list { return a.lists[a.tab] }
+func (a *app) src() int { return a.tab % calTab }
+
+func (a *app) current() *list { return a.lists[a.src()] }
 
 func (a *app) warn(text string) { a.msg = cWarn + text + rst }
 
@@ -166,10 +172,12 @@ func (a *app) commit() {
 		}
 		if s := strings.TrimSpace(text); s == "" || task.IsDate(s) {
 			t.Due = s
-			a.save(a.tab)
+			a.save(a.src())
 		} else {
 			a.warn("due date must be YYYY-MM-DD")
 		}
+	case modeYear:
+		a.setYear(text)
 	}
 	a.mode, a.line = modeList, nil
 }
@@ -178,6 +186,6 @@ func (a *app) delete() {
 	l := a.current()
 	if i, ok := l.sel(); ok {
 		l.tasks = slices.Delete(l.tasks, i, i+1)
-		a.save(a.tab)
+		a.save(a.src())
 	}
 }

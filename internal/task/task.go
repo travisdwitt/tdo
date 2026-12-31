@@ -2,6 +2,8 @@ package task
 
 import (
 	"cmp"
+	"regexp"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -19,9 +21,11 @@ type Task struct {
 	Notes     []string
 }
 
-var recNext = map[string]string{"": "1d", "1d": "1w", "1w": "1m", "1m": "1y", "1y": ""}
+const maxRec = 999
 
-var recStep = map[string][3]int{"1d": {0, 0, 1}, "1w": {0, 0, 7}, "1m": {0, 1, 0}, "1y": {1, 0, 0}}
+var recRe = regexp.MustCompile(`^[1-9]\d{0,2}[dwmy]$`)
+
+var recStep = map[byte][3]int{'d': {0, 0, 1}, 'w': {0, 0, 7}, 'm': {0, 1, 0}, 'y': {1, 0, 0}}
 
 func IsDate(s string) bool {
 	_, err := time.Parse("2006-01-02", s)
@@ -30,9 +34,15 @@ func IsDate(s string) bool {
 
 func Today() string { return time.Now().Format("2006-01-02") }
 
-func IsRec(s string) bool {
-	_, ok := recStep[s]
-	return ok
+func IsRec(s string) bool { return recRe.MatchString(s) }
+
+func step(rec string) ([3]int, bool) {
+	if !IsRec(rec) {
+		return [3]int{}, false
+	}
+	n, _ := strconv.Atoi(rec[:len(rec)-1])
+	u := recStep[rec[len(rec)-1]]
+	return [3]int{u[0] * n, u[1] * n, u[2] * n}, true
 }
 
 func shift(date string, s [3]int) string {
@@ -44,7 +54,7 @@ func shift(date string, s [3]int) string {
 }
 
 func (t Task) Next() (Task, bool) {
-	s, ok := recStep[t.Rec]
+	s, ok := step(t.Rec)
 	if !ok {
 		return t, false
 	}
@@ -52,9 +62,21 @@ func (t Task) Next() (Task, bool) {
 	return t, true
 }
 
-func (t *Task) CycleRec() {
-	t.Rec = recNext[t.Rec]
-	if s, ok := recStep[t.Rec]; ok {
+func (t *Task) CycleRec(n int) {
+	switch {
+	case n > 0:
+		t.Rec = strconv.Itoa(min(n, maxRec)) + "d"
+	case !IsRec(t.Rec):
+		t.Rec = "1d"
+	default:
+		num, unit := t.Rec[:len(t.Rec)-1], t.Rec[len(t.Rec)-1]
+		if i := strings.IndexByte("dwm", unit); i >= 0 {
+			t.Rec = num + "wmy"[i:i+1]
+		} else {
+			t.Rec = ""
+		}
+	}
+	if s, ok := step(t.Rec); ok {
 		t.Due = shift(t.Created, s)
 	}
 }

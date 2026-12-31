@@ -70,6 +70,9 @@ func readKeys(tty *os.File, ch chan<- string) {
 		if b == '~' {
 			k = tildes[string(par)]
 		}
+		if string(par) == "1;2" && (b == 'A' || b == 'B') {
+			k = "S-" + k
+		}
 		if k != "" {
 			ch <- k
 		}

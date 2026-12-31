@@ -1,8 +1,13 @@
 package tui
 
+import "strings"
+
 func (a *app) key(k string) bool {
 	if !a.fresh(k) {
 		return !a.done
+	}
+	if a.tab != calTab || a.mode != modeList || a.ask != nil {
+		k = strings.TrimPrefix(k, "S-")
 	}
 	switch {
 	case a.ask != nil:
@@ -20,7 +25,15 @@ func (a *app) key(k string) bool {
 	default:
 		a.lineKey(k)
 	}
+	a.pick = a.pick && len(a.current().rows()) > 0
 	return !a.done
+}
+
+func digit(k string) (int, bool) {
+	if len(k) != 1 || k[0] < '0' || k[0] > '9' {
+		return 0, false
+	}
+	return int(k[0] - '0'), true
 }
 
 func (a *app) quit() {
@@ -30,6 +43,15 @@ func (a *app) quit() {
 func (a *app) listKey(k string) {
 	l := a.current()
 	a.msg = ""
+	n := a.count
+	a.count = 0
+	if a.tab == calTab && a.calKey(k) {
+		return
+	}
+	if d, ok := digit(k); ok && a.tab == 0 {
+		a.count = n*10 + d
+		return
+	}
 	switch k {
 	case "q", "\x03":
 		a.quit()
@@ -46,7 +68,9 @@ func (a *app) listKey(k string) {
 	case "\x15", "pgup":
 		a.move(-a.h / 2)
 	case "\t":
-		a.tab = 1 - a.tab
+		a.turn(1)
+	case "btab":
+		a.turn(-1)
 	case "/":
 		a.mode, a.line = modeFilter, newInput(l.filt)
 	case "esc":
@@ -64,7 +88,7 @@ func (a *app) listKey(k string) {
 			a.edit(i)
 		}
 	case "f", " ":
-		if a.tab == 0 {
+		if a.tab != 1 {
 			a.moveTask(0)
 		}
 	case "u":
@@ -77,7 +101,7 @@ func (a *app) listKey(k string) {
 		}
 	case "r":
 		if t := l.selected(); t != nil && a.tab == 0 {
-			t.CycleRec()
+			t.CycleRec(n)
 			a.save(0)
 		}
 	case "d":

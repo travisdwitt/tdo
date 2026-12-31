@@ -10,11 +10,15 @@ var listHelp = [][2]string{
 	{"f/space", "finish (todo)"},
 	{"u", "restore (done)"},
 	{"p", "priority"},
-	{"r / d", "recurring / due"},
+	{"[n]r / d", "recurring / due"},
 	{"D", "delete"},
 	{"/  esc", "filter / clear"},
-	{"tab", "todo / done"},
+	{"tab/S-tab", "switch tabs"},
 	{"q", "quit"},
+	{"CALENDAR", ""},
+	{"h j k l", "day / week"},
+	{"J/K pg Y T", "month/year/today"},
+	{"enter  esc", "pick day / back"},
 }
 
 var taskHelp = [][2]string{
@@ -32,6 +36,7 @@ var taskHelp = [][2]string{
 	{"u  ^r", "undo / redo"},
 	{"tab", "header fields"},
 	{"esc", "normal, done/save"},
+	{"[n]r  p", "recur / priority"},
 }
 
 func helpCell(p [2]string) string {
@@ -43,15 +48,19 @@ func helpCell(p [2]string) string {
 
 func (a *app) help() {
 	var rows []string
-	for i := range listHelp {
-		rows = append(rows, "  "+helpCell(listHelp[i])+"  "+helpCell(taskHelp[i])+"  ")
+	for i, p := range listHelp {
+		var q [2]string
+		if i < len(taskHelp) {
+			q = taskHelp[i]
+		}
+		rows = append(rows, "  "+helpCell(p)+"  "+helpCell(q)+"  ")
 	}
-	a.ask = &popup{art: rows}
+	a.ask = &popup{title: "help", art: rows}
 }
 
 func (a *app) writing() bool {
 	switch a.mode {
-	case modeFilter, modeDue, modeAdd:
+	case modeFilter, modeDue, modeYear, modeAdd:
 		return true
 	case modeEdit:
 		return a.form.input != nil || a.form.body.mode == insert || a.typing

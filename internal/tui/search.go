@@ -40,6 +40,15 @@ func spans(line []rune, query string) [][2]int {
 	return out
 }
 
+func hitAt(hits [][2]int, i int) int {
+	for _, h := range hits {
+		if i >= h[0] && i < h[1] {
+			return h[0]
+		}
+	}
+	return -1
+}
+
 func (a *app) doc() (string, [][]rune) {
 	if a.form != nil {
 		return a.form.vals[fTitle], a.form.body.lines

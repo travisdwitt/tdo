@@ -57,6 +57,10 @@ func pad(s string, w int) string {
 	return s
 }
 
+func shade(s, bg string) string {
+	return bg + strings.ReplaceAll(s, rst, rst+bg) + rst
+}
+
 func truncVis(s string, w int) string {
 	if vis(s) <= w || w < 2 {
 		return s
@@ -124,7 +128,7 @@ func dueColor(due string) string {
 	case n <= 14:
 		return cDate
 	}
-	return fgFaint
+	return fgDim
 }
 
 func age(d string) string {

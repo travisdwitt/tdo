@@ -144,8 +144,18 @@ func (a *app) titleLines(p *page, title string) {
 	if a.form != nil && a.form.field == fTitle {
 		p.cur, left, right = first, " "+cYellow+"["+rst, cYellow+"]"+rst
 	}
+	label := ""
+	if a.form != nil {
+		label = "Title: "
+	}
+	p.iw -= len(label)
 	a.block(p, []rune(title), -1, bold+fgText, right)
-	p.lines[first] = pad(left+strings.TrimPrefix(p.lines[first], "  "), p.iw)
+	p.iw += len(label)
+	head := left + fgDim + label + rst
+	for i := first; i < len(p.lines); i++ {
+		p.lines[i] = pad(head+strings.TrimPrefix(p.lines[i], "  "), p.iw)
+		head = strings.Repeat(" ", 2+len(label))
+	}
 }
 
 func (a *app) block(p *page, r []rune, row int, base, tail string) {
@@ -198,15 +208,13 @@ func (a *app) wrapped(r []rune, row, w int, base string) ([]string, int) {
 		if sel != nil && sel(i) {
 			return bgSelect
 		}
-		for _, h := range hits {
-			if i >= h[0] && i < h[1] {
-				if a.at == (pos{row, h[0]}) {
-					return bgFocus
-				}
-				return bgHit
-			}
+		switch from := hitAt(hits, i); {
+		case from < 0:
+			return ""
+		case a.at == (pos{row, from}):
+			return bgFocus
 		}
-		return ""
+		return bgHit
 	}
 	full := r
 	if cur == len(r) || sel != nil && len(r) == 0 && sel(0) {
